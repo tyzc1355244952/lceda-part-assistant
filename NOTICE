@@ -1,0 +1,14 @@
+立创EDA 器件助手
+Copyright 2027 立创EDA 器件助手 contributors
+
+本项目采用 Apache License 2.0 授权，完整条款见同目录下的 LICENSE 文件。
+
+构建本扩展时使用了 EasyEDA Pro Extension API SDK（easyeda-api-sdk），
+其版权归 JLCEDA 及其他贡献者所有，并以 Apache License 2.0 授权。
+构建时使用的其他开发依赖及其许可证信息，以其各自软件包中的声明为准。
+
+本项目的应用图标 images/logo.png 与 images/logo.svg 由通用“微控制器芯片＋闪电”
+视觉元素独立绘制，用于表示器件识别与实时行情，不代表任何官方标识。
+
+EasyEDA、嘉立创EDA、立创商城等名称及商标归各自权利人所有。
+本项目为开源社区项目，与上述权利人不存在隶属、合作或官方背书关系。

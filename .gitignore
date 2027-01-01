@@ -1,0 +1,25 @@
+# ===== 编辑器 / IDE =====
+/.vscode/*
+!/.vscode/extensions.json
+!/.vscode/settings.json
+
+# ===== 依赖 =====
+/node_modules/
+
+# ===== 构建 / 发布产物 =====
+/dist/
+/build/dist/
+/release/
+*.eext
+
+# ===== 测试 =====
+/coverage/
+
+# ===== 缓存 / 临时 / 日志 =====
+/.eslintcache
+/tmp/
+debug.log
+
+# ===== AI 工具目录 =====
+.research/
+.memsearch/

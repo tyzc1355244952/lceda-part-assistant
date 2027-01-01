@@ -1,0 +1,1999 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>立创EDA 器件助手</title>
+<style>
+:root {
+	--blue: #2563eb;
+	--blue-deep: #1d4ed8;
+	--blue-soft: #eff6ff;
+	--ink: #172033;
+	--muted: #68778d;
+	--faint: #94a3b8;
+	--line: #e5ebf3;
+	--surface: #ffffff;
+	--bg: #f4f7fb;
+	--green: #0f9d74;
+	--green-soft: #e7f8f1;
+	--red: #dc2626;
+	--red-soft: #feecec;
+	--amber: #d97706;
+	--amber-soft: #fff7e6;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+	margin: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", "Noto Sans SC", sans-serif;
+	font-size: 13px;
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+}
+body { user-select: none; }
+button, select, input { font-family: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+#app {
+	position: relative;
+	height: 100vh;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background:
+		radial-gradient(300px 150px at 100% 0%, rgba(59, 130, 246, 0.11), transparent 65%),
+		linear-gradient(180deg, #eef4ff 0, #f5f8fc 92px, #f5f8fc 100%);
+}
+.topbar {
+	flex: none;
+	height: 60px;
+	padding: 0 15px 0 16px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark {
+	width: 35px;
+	height: 35px;
+	border-radius: 11px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff;
+	background: linear-gradient(140deg, #3b82f6 0%, #2563eb 48%, #1e40af 100%);
+	box-shadow: 0 5px 13px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.brand-mark svg { width: 21px; height: 21px; }
+.brand-copy { display: flex; flex-direction: column; line-height: 1.16; }
+.brand-name { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; color: #14213b; }
+.brand-name .brand-dot { margin: 0 4px; color: #9fb3d1; font-weight: 500; }
+.brand-name .brand-light { color: var(--blue); font-weight: 700; }
+.brand-sub { margin-top: 4px; color: #8797ad; font-size: 9px; font-weight: 600; letter-spacing: 1.55px; }
+.top-actions { display: flex; align-items: center; gap: 6px; }
+.icon-btn {
+	appearance: none;
+	border: 0;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border-radius: 9px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: #4f6280;
+	background: rgba(255, 255, 255, 0.72);
+	box-shadow: inset 0 0 0 1px rgba(213, 223, 238, 0.8);
+	cursor: pointer;
+	transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+.icon-btn:hover:not(:disabled) { color: var(--blue-deep); background: #fff; box-shadow: inset 0 0 0 1px #bfd2f5, 0 3px 9px rgba(37, 99, 235, 0.09); }
+.icon-btn:active:not(:disabled) { transform: translateY(1px); }
+.icon-btn:focus-visible { outline: 2px solid rgba(37, 99, 235, 0.55); outline-offset: 1px; }
+.icon-btn:disabled { opacity: 0.38; cursor: default; }
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn.is-loading svg { animation: spin 0.9s linear infinite; }
+.main {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding: 0 13px 6px;
+	scrollbar-width: thin;
+	scrollbar-color: #cbd7ea transparent;
+}
+.main::-webkit-scrollbar { width: 5px; }
+.main::-webkit-scrollbar-track { background: transparent; }
+.main::-webkit-scrollbar-thumb { background: #cbd7ea; border-radius: 99px; }
+.device-card {
+	position: relative;
+	margin-bottom: 10px;
+	padding: 12px 14px 12px 16px;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.92);
+	border: 1px solid rgba(224, 233, 246, 0.95);
+	box-shadow: 0 4px 14px rgba(30, 58, 113, 0.045);
+	overflow: hidden;
+	transition: background 0.2s ease, border-color 0.2s ease;
+}
+.device-card::before {
+	content: "";
+	position: absolute;
+	left: 0; top: 11px; bottom: 11px;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background: linear-gradient(180deg, #60a5fa, #2563eb);
+}
+.device-card.is-idle { background: rgba(255, 255, 255, 0.62); border-style: dashed; box-shadow: none; }
+.device-card.is-idle::before { opacity: 0.38; }
+.device-card.is-idle .designator { color: #74859b; background: #f1f5fa; border-color: #e4ebf4; }
+.device-card.is-warn::before { background: linear-gradient(180deg, #fbbf24, #d97706); }
+.device-head { display: flex; align-items: center; gap: 7px; min-height: 22px; margin-bottom: 5px; }
+.designator {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 42px;
+	max-width: 170px;
+	padding: 1px 8px;
+	border-radius: 6px;
+	border: 1px solid #bfdbfe;
+	background: #edf5ff;
+	color: #1d4ed8;
+	font-size: 12px;
+	font-weight: 800;
+	line-height: 18px;
+	letter-spacing: 0.25px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.match-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 7px;
+	border-radius: 99px;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 17px;
+	white-space: nowrap;
+}
+.match-badge.code { color: #1d4ed8; background: #eaf2ff; }
+.match-badge.mpn { color: #0f766e; background: #e7f8f4; }
+.match-badge.fallback { color: #b45309; background: #fff4dc; }
+.library-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex: none;
+	padding: 1px 7px 1px 6px;
+	border-radius: 99px;
+	font-size: 10px;
+	font-weight: 750;
+	line-height: 17px;
+	white-space: nowrap;
+}
+.library-chip::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.library-chip.basic { color: #0f766e; background: #e7f8f4; }
+.library-chip.extended { color: #b45309; background: #fff4dc; }
+.dev-title {
+	margin: 0;
+	color: #172033;
+	font-size: 18px;
+	font-weight: 800;
+	line-height: 1.32;
+	letter-spacing: 0.05px;
+	word-break: break-word;
+}
+.dev-sub {
+	margin-top: 4px;
+	color: #7c8ca3;
+	font-size: 11px;
+	line-height: 1.4;
+	word-break: break-word;
+}
+.device-card.is-error .dev-sub { color: #c24141; }
+.device-card.is-warn .dev-sub { color: #b47418; }
+#content { min-height: 1px; }
+.stock-card {
+	position: relative;
+	margin-bottom: 10px;
+	padding: 13px 15px 12px;
+	border-radius: 14px;
+	overflow: hidden;
+	color: #fff;
+	background: linear-gradient(125deg, #1d4ed8 0%, #2563eb 57%, #3b82f6 100%);
+	box-shadow: 0 8px 19px rgba(37, 99, 235, 0.21);
+	animation: rise 0.22s ease both;
+}
+.stock-card::before {
+	content: "";
+	position: absolute;
+	right: -36px;
+	top: -46px;
+	width: 160px;
+	height: 160px;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 68%);
+}
+.stock-card::after {
+	content: "";
+	position: absolute;
+	right: 34px;
+	bottom: -78px;
+	width: 166px;
+	height: 112px;
+	border-radius: 50%;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	transform: rotate(-18deg);
+}
+.stock-card.is-out { background: linear-gradient(125deg, #475569, #64748b); box-shadow: 0 8px 19px rgba(71, 85, 105, 0.19); }
+.stock-card.is-unknown { background: linear-gradient(125deg, #52627a, #72839a); box-shadow: 0 8px 19px rgba(71, 85, 105, 0.16); }
+.stock-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stock-label { color: rgba(255, 255, 255, 0.83); font-size: 11px; font-weight: 600; letter-spacing: 0.55px; }
+.stock-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 9px 2px 7px;
+	border-radius: 99px;
+	background: rgba(255, 255, 255, 0.95);
+	color: #047857;
+	font-size: 10px;
+	font-weight: 800;
+	line-height: 18px;
+	box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+}
+.stock-pill .dot { width: 5px; height: 5px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16); }
+.stock-pill.out { color: #b91c1c; }
+.stock-pill.out .dot { background: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.14); }
+.stock-pill.unknown { color: #64748b; }
+.stock-pill.unknown .dot { background: #94a3b8; box-shadow: none; }
+.stock-value-row { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 6px; margin-top: 3px; min-width: 0; }
+.stock-value {
+	font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+	font-size: 33px;
+	font-weight: 800;
+	line-height: 1.16;
+	letter-spacing: -0.7px;
+	font-variant-numeric: tabular-nums;
+	text-shadow: 0 1px 1px rgba(15, 23, 42, 0.1);
+}
+.stock-unit { color: rgba(255, 255, 255, 0.77); font-size: 12px; font-weight: 600; }
+.stock-note { position: relative; z-index: 1; margin-top: 2px; color: rgba(255, 255, 255, 0.73); font-size: 10.5px; letter-spacing: 0.1px; }
+.data-card {
+	margin-bottom: 10px;
+	border-radius: 14px;
+	background: var(--surface);
+	border: 1px solid rgba(226, 233, 244, 0.95);
+	box-shadow: 0 3px 12px rgba(30, 58, 113, 0.04);
+	overflow: hidden;
+	animation: rise 0.22s ease both;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px 8px; }
+.card-title { color: #1a2942; font-size: 12.5px; font-weight: 800; letter-spacing: 0.15px; }
+.card-note { color: #94a3b8; font-size: 10px; white-space: nowrap; }
+.price-list { padding: 0 12px 8px; }
+.price-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 28px;
+	padding: 3px 2px;
+	border-top: 1px dashed #e9eef5;
+	font-variant-numeric: tabular-nums;
+}
+.price-row:first-child { border-top: 0; }
+.price-row.is-first {
+	margin: 0 0 2px;
+	padding: 5px 9px;
+	border: 0;
+	border-radius: 8px;
+	background: linear-gradient(90deg, #eff6ff, #f6faff);
+}
+.price-qty { display: inline-flex; align-items: center; gap: 6px; color: #6b7b91; font-size: 11.5px; white-space: nowrap; }
+.price-row.is-first .price-qty { color: #31527f; font-weight: 700; }
+.first-tag { display: inline-flex; padding: 0 5px; border-radius: 4px; background: #dbeafe; color: #1d4ed8; font-size: 9px; font-weight: 800; line-height: 15px; }
+.price-val { color: #1f2e46; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.price-row.is-first .price-val { color: #1d4ed8; font-size: 13.5px; }
+.price-empty { padding: 4px 2px 9px; color: #94a3b8; font-size: 11.5px; }
+.info-list { padding: 0 14px 4px; }
+.info-row { display: flex; align-items: flex-start; gap: 14px; padding: 7px 0; border-top: 1px solid #f0f3f8; font-size: 11.5px; line-height: 1.5; }
+.info-row:first-child { border-top: 0; }
+.info-label { flex: 0 0 76px; color: #8c9bb0; }
+.info-value { flex: 1 1 auto; min-width: 0; text-align: right; color: #27364d; font-weight: 650; word-break: break-word; }
+.info-value.mono { font-family: "Cascadia Mono", "Consolas", "Microsoft YaHei", monospace; font-size: 11px; letter-spacing: 0.05px; }
+.description-text { margin: 0; padding: 0 14px 12px; color: #34445c; font-size: 11.5px; line-height: 1.65; word-break: break-word; }
+.params-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 0 12px 12px; }
+.param-item { min-width: 0; padding: 7px 9px 8px; border: 1px solid #edf1f7; border-radius: 8px; background: #f8fafd; }
+.param-key { margin: 0 0 2px; color: #8c9bb0; font-size: 10px; line-height: 1.35; }
+.param-val { margin: 0; color: #2a3a51; font-size: 11.5px; font-weight: 700; line-height: 1.45; word-break: break-word; }
+.params-empty { padding: 0 14px 12px; color: #94a3b8; font-size: 11.5px; }
+.disclaimer { padding: 1px 4px 8px; color: #9aa8ba; font-size: 9.5px; line-height: 1.55; text-align: center; }
+.state-card {
+	padding: 25px 22px 23px;
+	border-radius: 15px;
+	border: 1px solid rgba(226, 233, 244, 0.95);
+	background: rgba(255, 255, 255, 0.94);
+	box-shadow: 0 4px 15px rgba(30, 58, 113, 0.045);
+	text-align: center;
+	animation: rise 0.22s ease both;
+}
+.state-orb { width: 56px; height: 56px; margin: 0 auto 13px; display: flex; align-items: center; justify-content: center; border-radius: 17px; color: var(--blue); background: linear-gradient(145deg, #eaf3ff, #f5f9ff); box-shadow: inset 0 0 0 1px #e0ecfd; }
+.state-orb svg { width: 28px; height: 28px; }
+.state-card.tone-red .state-orb { color: #dc2626; background: linear-gradient(145deg, #fff0f0, #fff8f8); box-shadow: inset 0 0 0 1px #fee2e2; }
+.state-card.tone-amber .state-orb { color: #d97706; background: linear-gradient(145deg, #fff6e6, #fffaf2); box-shadow: inset 0 0 0 1px #fdebc9; }
+.state-card.tone-slate .state-orb { color: #64748b; background: linear-gradient(145deg, #f1f5f9, #f8fafc); box-shadow: inset 0 0 0 1px #e5ebf2; }
+.state-title { margin: 0 0 6px; color: #1d2d45; font-size: 15px; font-weight: 800; line-height: 1.4; }
+.state-text { margin: 0 auto; max-width: 305px; color: #75859b; font-size: 11.5px; line-height: 1.75; }
+.feature-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 15px; }
+.feature-pill { padding: 3px 9px; border-radius: 99px; border: 1px solid #e2ebf8; background: #f7faff; color: #587399; font-size: 10px; font-weight: 600; line-height: 17px; }
+.state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.btn { appearance: none; min-height: 31px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease; }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid rgba(37, 99, 235, 0.5); outline-offset: 2px; }
+.btn-primary { color: #fff; background: linear-gradient(135deg, #3b82f6, #2563eb); box-shadow: 0 3px 8px rgba(37, 99, 235, 0.2); }
+.btn-primary:hover { background: linear-gradient(135deg, #2f76eb, #1d4ed8); }
+.btn-ghost { color: #48607f; background: #fff; border-color: #dce6f3; }
+.btn-ghost:hover { border-color: #b9cdeb; background: #f8fbff; color: #1d4ed8; }
+.skeleton-card { margin-bottom: 10px; padding: 16px; border-radius: 14px; border: 1px solid rgba(226, 233, 244, 0.95); background: #fff; box-shadow: 0 3px 12px rgba(30, 58, 113, 0.035); }
+.sk { border-radius: 6px; background: linear-gradient(90deg, #edf2f8 25%, #f8fafd 37%, #edf2f8 63%); background-size: 400% 100%; animation: shimmer 1.35s ease infinite; }
+.sk-label { width: 86px; height: 10px; }
+.sk-big { width: 170px; height: 31px; margin: 11px 0 8px; border-radius: 8px; }
+.sk-small { width: 128px; height: 9px; }
+.sk-row { height: 11px; margin-top: 12px; }
+.w40 { width: 40%; }
+.w65 { width: 65%; }
+.w80 { width: 80%; }
+.bottom-bar {
+	flex: none;
+	height: 45px;
+	padding: 0 14px 0 16px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 9px;
+	border-top: 1px solid rgba(223, 232, 245, 0.9);
+	background: rgba(255, 255, 255, 0.87);
+	backdrop-filter: blur(9px);
+}
+.status-box { display: flex; align-items: center; gap: 6px; min-width: 0; color: #78889d; font-size: 10.5px; }
+.live-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #a8b5c5; }
+.live-dot.ok { background: #12b886; box-shadow: 0 0 0 2.5px rgba(18, 184, 134, 0.13); }
+.live-dot.loading { background: #3b82f6; box-shadow: 0 0 0 2.5px rgba(59, 130, 246, 0.14); animation: pulse 1.1s ease-in-out infinite; }
+.live-dot.error { background: #ef4444; box-shadow: 0 0 0 2.5px rgba(239, 68, 68, 0.12); }
+.live-dot.warn { background: #f59e0b; box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.13); }
+.status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.footer-link {
+	appearance: none;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 8px;
+	border: 0;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--blue);
+	font-size: 10.5px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+.footer-link:hover:not(:disabled) { background: #ebf3ff; color: #1e40af; }
+.footer-link:focus-visible { outline: 2px solid rgba(37, 99, 235, 0.5); outline-offset: 1px; }
+.footer-link:disabled { color: #b3c0d0; cursor: default; }
+.footer-link svg { width: 12px; height: 12px; }
+.settings-view {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	background: linear-gradient(180deg, #edf3ff 0, #f5f8fc 100px, #f5f8fc 100%);
+	animation: sheetIn 0.18s ease both;
+}
+.settings-head { flex: none; height: 59px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 17px; }
+.settings-head-copy { display: flex; align-items: center; gap: 10px; }
+.settings-head-icon { width: 33px; height: 33px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: #1d4ed8; background: #fff; box-shadow: inset 0 0 0 1px #dce8fa, 0 4px 10px rgba(37, 99, 235, 0.07); }
+.settings-head-icon svg { width: 17px; height: 17px; }
+.settings-title { margin: 0; font-size: 16px; font-weight: 800; color: #16243c; line-height: 1.25; }
+.settings-sub { margin-top: 2px; color: #8999ae; font-size: 10px; }
+.settings-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 13px 10px; scrollbar-width: thin; scrollbar-color: #cbd7ea transparent; }
+.settings-section { margin-bottom: 11px; padding: 12px 12px 7px; border-radius: 14px; border: 1px solid #e3eaf4; background: #fff; box-shadow: 0 3px 12px rgba(30, 58, 113, 0.035); }
+.settings-section-title { margin: 0 2px 2px; color: #1e2f49; font-size: 12.5px; font-weight: 800; }
+.settings-section-desc { margin: 0 2px 9px; color: #8a9ab0; font-size: 10.5px; line-height: 1.55; }
+.toggle-group-title { margin: 9px 2px 3px; padding-top: 9px; border-top: 1px solid #eff3f8; color: #8a9bb1; font-size: 10px; font-weight: 700; letter-spacing: 0.45px; }
+.switch-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 2px; cursor: pointer; }
+.switch-copy { display: flex; flex-direction: column; min-width: 0; }
+.switch-title { color: #2c3c54; font-size: 11.5px; font-weight: 700; line-height: 1.45; }
+.switch-desc { margin-top: 1px; color: #91a0b4; font-size: 10px; line-height: 1.45; }
+.switch-row input[type="checkbox"] { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.switch { flex: 0 0 auto; position: relative; width: 35px; height: 20px; border-radius: 99px; background: #cdd8e6; transition: background 0.18s ease; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.07); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.19); transition: transform 0.18s ease; }
+.switch-row input:checked + .switch { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.switch-row input:checked + .switch::after { transform: translateX(15px); }
+.switch-row input:focus-visible + .switch { outline: 2px solid rgba(37, 99, 235, 0.45); outline-offset: 2px; }
+.select-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; border-top: 1px solid #eff3f8; }
+.select-row:first-of-type { border-top: 0; }
+.select-copy { display: flex; flex-direction: column; min-width: 0; }
+.select-copy .switch-title { font-size: 11.5px; }
+.select-copy .switch-desc { font-size: 10px; }
+.settings-select { flex: 0 0 auto; max-width: 142px; height: 29px; padding: 0 25px 0 9px; border-radius: 8px; border: 1px solid #d7e3f2; background-color: #f8fbff; color: #31527e; font-size: 10.5px; font-weight: 700; cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235b769a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
+.settings-select:focus-visible { outline: 2px solid rgba(37, 99, 235, 0.4); outline-offset: 1px; border-color: #93b5ed; }
+.settings-foot { flex: none; height: 55px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 15px; border-top: 1px solid rgba(221, 231, 245, 0.9); background: rgba(255, 255, 255, 0.86); }
+.settings-foot .btn { min-width: 88px; height: 33px; }
+.settings-note { color: #93a2b6; font-size: 10px; }
+.toast {
+	position: absolute;
+	left: 50%;
+	bottom: 57px;
+	z-index: 50;
+	max-width: 310px;
+	padding: 7px 13px;
+	border-radius: 9px;
+	background: rgba(25, 38, 58, 0.92);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.45;
+	text-align: center;
+	box-shadow: 0 5px 17px rgba(15, 23, 42, 0.22);
+	opacity: 0;
+	transform: translate(-50%, 5px);
+	pointer-events: none;
+	transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.82); } }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes sheetIn { from { opacity: 0; transform: translateX(9px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+	<header class="topbar">
+		<div class="brand">
+			<div class="brand-mark" aria-hidden="true">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="6.5" width="11" height="11" rx="2.4"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/><path d="M13.35 9.1 10.25 12.6h2.35l-.8 2.65 3.35-3.8h-2.35l.55-2.35Z" fill="currentColor" stroke="none"/></svg>
+			</div>
+			<div class="brand-copy">
+				<div class="brand-name">立创EDA<span class="brand-dot">·</span><span class="brand-light">器件助手</span></div>
+				<div class="brand-sub">LCSC MARKET PULSE</div>
+			</div>
+		</div>
+		<div class="top-actions">
+			<button type="button" class="icon-btn" id="refreshBtn" title="刷新当前行情" aria-label="刷新当前行情" disabled>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-14.9-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8.1 8.1 0 0 0 14.9 4.5L21 15"/><path d="M21 20v-5h-5"/></svg>
+			</button>
+			<button type="button" class="icon-btn" id="settingsBtn" title="显示与偏好" aria-label="显示与偏好" aria-expanded="false">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>
+			</button>
+		</div>
+	</header>
+	<main class="main" id="mainScroll">
+		<section class="device-card is-idle" id="deviceCard" aria-label="当前器件">
+			<div class="device-head">
+				<span class="designator" id="devDesignator">待选</span>
+				<span class="library-chip" id="devLibrary" hidden></span>
+				<span class="match-badge code" id="devBadge" hidden></span>
+			</div>
+			<h2 class="dev-title" id="devTitle">在原理图中单击一个器件</h2>
+			<div class="dev-sub" id="devSub">选中后自动查询立创商城</div>
+		</section>
+		<div id="content" aria-live="polite"></div>
+	</main>
+	<footer class="bottom-bar">
+		<div class="status-box" title="">
+			<span class="live-dot" id="statusDot"></span>
+			<span class="status-text" id="statusText" aria-live="polite">正在连接编辑器…</span>
+		</div>
+		<button type="button" class="footer-link" id="openBtn" disabled>
+			<span id="openLabel">查看商品页</span>
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg>
+		</button>
+	</footer>
+</div>
+
+<div class="settings-view" id="settingsView" role="dialog" aria-modal="true" aria-label="显示与偏好" hidden>
+	<header class="settings-head">
+		<div class="settings-head-copy">
+			<div class="settings-head-icon" aria-hidden="true">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>
+			</div>
+			<div>
+				<h2 class="settings-title">显示与偏好</h2>
+				<div class="settings-sub">按你的习惯定制浮窗内容，修改立即生效</div>
+			</div>
+		</div>
+		<button type="button" class="icon-btn" id="settingsCloseBtn" title="关闭设置" aria-label="关闭设置">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+		</button>
+	</header>
+	<div class="settings-scroll">
+		<section class="settings-section">
+			<h3 class="settings-section-title">显示的信息项</h3>
+			<p class="settings-section-desc">关闭不需要的字段，让浮窗只保留你关心的行情。标题与操作栏始终显示。</p>
+			<div id="fieldGroups"></div>
+		</section>
+		<section class="settings-section">
+			<h3 class="settings-section-title">行情呈现</h3>
+			<div class="select-row">
+				<div class="select-copy">
+					<span class="switch-title">阶梯价格</span>
+					<span class="switch-desc">展示完整阶梯，或只保留起订档价格</span>
+				</div>
+				<select class="settings-select" id="priceModeSel" aria-label="阶梯价格显示方式">
+					<option value="all">完整阶梯</option>
+					<option value="first">仅起订价</option>
+				</select>
+			</div>
+			<div class="select-row">
+				<div class="select-copy">
+					<span class="switch-title">自动刷新</span>
+					<span class="switch-desc">浮窗打开且选中器件时更新库存与价格</span>
+				</div>
+				<select class="settings-select" id="autoRefreshSel" aria-label="自动刷新频率">
+					<option value="0">关闭</option>
+					<option value="30">每 30 秒</option>
+					<option value="90">每 90 秒</option>
+					<option value="300">每 5 分钟</option>
+				</select>
+			</div>
+		</section>
+		<section class="settings-section">
+			<h3 class="settings-section-title">浮窗行为</h3>
+			<label class="switch-row">
+				<div class="switch-copy">
+					<span class="switch-title">自动跟随选中器件</span>
+					<span class="switch-desc">选中新器件时，浮窗自动移动到点击位置旁</span>
+				</div>
+				<input type="checkbox" id="autoLocateChk">
+				<span class="switch" aria-hidden="true"></span>
+			</label>
+			<p class="settings-section-desc" style="margin-top:1px;margin-bottom:5px;">关闭后浮窗位置固定，可按住标题栏自由拖动。</p>
+		</section>
+	</div>
+	<footer class="settings-foot">
+		<button type="button" class="btn btn-ghost" id="resetSettingsBtn">恢复默认</button>
+		<button type="button" class="btn btn-primary" id="doneSettingsBtn">完成</button>
+	</footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+	'use strict';
+
+	const API_URL = 'https://so.szlcsc.com/query/product';
+	const FRAME_ID = 'lcsc-stock-popup';
+	const SETTINGS_KEY = 'lcsc-stock-popup.settings.v1';
+	const POLL_INTERVAL_MS = 350;
+	const REQUEST_TIMEOUT_MS = 15000;
+	const CACHE_TTL_MS = 90000;
+	const PANEL_WIDTH = 410;
+	const PANEL_HEIGHT = 620;
+	const WINDOW_CHROME_HEIGHT = 42;
+
+	const FIELD_DEFS = {
+		stock: { label: '实时库存', desc: '当前商城现货库存数量', group: '行情数据' },
+		price: { label: '人民币阶梯价', desc: '按购买数量分档的含税单价', group: '行情数据' },
+		moq: { label: '起订量', desc: '最小购买数量与计价单位', group: '行情数据' },
+		sales: { label: '近期销量', desc: '立创商城近期成交数量', group: '行情数据' },
+		productCode: { label: '立创编号', desc: '如 C307331，可用于选型核对', group: '器件识别' },
+		library: { label: '立创库类别', desc: '显示当前器件属于基础库还是扩展库', group: '器件识别' },
+		brand: { label: '品牌 / 制造商', desc: '原厂品牌或供应商品牌', group: '器件识别' },
+		model: { label: '制造商型号', desc: '原厂 MPN / 订货型号', group: '器件识别' },
+		package: { label: '封装', desc: '器件封装规格，如 0402、LQFP-48', group: '器件识别' },
+		category: { label: '商品分类', desc: '商城归类，如 贴片电容(MLCC)', group: '器件识别' },
+		description: { label: '商品描述', desc: '商城的商品名称与规格摘要', group: '补充信息' },
+		params: { label: '关键参数', desc: '容值、阻值、主频等参数表', group: '补充信息' },
+	};
+	const FIELD_IDS = Object.keys(FIELD_DEFS);
+	const FIELD_GROUPS = ['行情数据', '器件识别', '补充信息'];
+	const DEFAULT_SETTINGS = {
+		fields: Object.fromEntries(FIELD_IDS.map(id => [id, id !== 'sales'])),
+		priceMode: 'all',
+		autoLocate: true,
+		autoRefresh: 90,
+	};
+
+	const SUPPLIER_KEYS = new Set([
+		'supplierpart', 'supplierpartnumber', 'supplierid', 'suppliercode', 'suppliermpn',
+		'lcscpart', 'lcscpartnumber', 'lcscid', 'lcscnumber', 'lcsc', 'lcscpn',
+		'jlcpart', 'jlcpartnumber', 'jlcpcbpart', 'jlcpcbpartnumber', 'jlcpcbpartno',
+		'商品编号', '商城编号', '供应商编号', '立创编号', '立创料号', '供应商料号', '立创商城编号',
+	]);
+	const MODEL_KEYS = new Set([
+		'manufacturerpart', 'manufacturerpartnumber', 'manufacturerpn', 'mfrpartnumber',
+		'mpn', 'model', 'partnumber', 'manufacturerid',
+		'型号', '制造商型号', '厂家型号', '原厂型号', '厂牌型号', '原厂料号',
+	]);
+	const LIBRARY_KEYS = new Set([
+		'jlcpcbpartclass', 'jlcpartclass', 'lcscpartclass', 'jlcpcbclass', 'lcscclass',
+		'partclass', 'componentclass', 'libraryclass', 'librarycategory', 'componentlibraryclass',
+		'componentlibrarycategory', 'librarytype', 'componentlibrarytype',
+		'立创库类别', '立创库分类', '立创商城库类别', '库类别', '库分类', '库类型', '器件库类别', '器件库分类',
+	]);
+
+	const ICONS = {
+		chip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.4"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>',
+		search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.4 4.4"/><path d="M8.2 10.5h4.6M10.5 8.2v4.6"/></svg>',
+		layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 8.5 4.6L12 12.7 3.5 8.1 12 3.5Z"/><path d="m4 12 8 4.3 8-4.3M4 15.9l8 4.3 8-4.3"/></svg>',
+		wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5a12.4 12.4 0 0 1 17 0M6.8 13a7.6 7.6 0 0 1 10.4 0M10 16.3a3 3 0 0 1 4 0"/><circle cx="12" cy="19.3" r="1" fill="currentColor" stroke="none"/><path d="m4 4 16 16"/></svg>',
+		briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3.5 12.5h17M10.2 12.5v1.8h3.6v-1.8"/></svg>',
+		sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h5M13 17h7"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="11" cy="17" r="2"/></svg>',
+		schematic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="13.5" rx="2.3"/><path d="M8 20.5h8M12 17.5v3M8 8.2h3.5l1.4 2.8 1.4-2.8H17"/></svg>',
+	};
+
+	const state = {
+		status: 'boot',
+		documentType: null,
+		context: null,
+		contextSignature: '',
+		specialSignature: '',
+		multiCount: 0,
+		query: null,
+		data: null,
+		error: null,
+		updatedAt: 0,
+		controller: null,
+		seq: 0,
+	};
+	let settings = loadSettings();
+	let lastPointer = null;
+	let pollBusy = false;
+	let autoRefreshTimer = null;
+	let toastTimer = null;
+	const cache = new Map();
+
+	const els = {
+		refreshBtn: document.getElementById('refreshBtn'),
+		settingsBtn: document.getElementById('settingsBtn'),
+		content: document.getElementById('content'),
+		deviceCard: document.getElementById('deviceCard'),
+		devDesignator: document.getElementById('devDesignator'),
+		devLibrary: document.getElementById('devLibrary'),
+		devBadge: document.getElementById('devBadge'),
+		devTitle: document.getElementById('devTitle'),
+		devSub: document.getElementById('devSub'),
+		statusDot: document.getElementById('statusDot'),
+		statusText: document.getElementById('statusText'),
+		openBtn: document.getElementById('openBtn'),
+		openLabel: document.getElementById('openLabel'),
+		mainScroll: document.getElementById('mainScroll'),
+		settingsView: document.getElementById('settingsView'),
+		settingsCloseBtn: document.getElementById('settingsCloseBtn'),
+		fieldGroups: document.getElementById('fieldGroups'),
+		priceModeSel: document.getElementById('priceModeSel'),
+		autoRefreshSel: document.getElementById('autoRefreshSel'),
+		autoLocateChk: document.getElementById('autoLocateChk'),
+		resetSettingsBtn: document.getElementById('resetSettingsBtn'),
+		doneSettingsBtn: document.getElementById('doneSettingsBtn'),
+		toast: document.getElementById('toast'),
+	};
+
+	/* ----------------------------- settings ----------------------------- */
+
+	function normalizeSettings(raw) {
+		const result = {
+			fields: { ...DEFAULT_SETTINGS.fields },
+			priceMode: DEFAULT_SETTINGS.priceMode,
+			autoLocate: DEFAULT_SETTINGS.autoLocate,
+			autoRefresh: DEFAULT_SETTINGS.autoRefresh,
+		};
+		if (!raw || typeof raw !== 'object') return result;
+		if (raw.fields && typeof raw.fields === 'object') {
+			for (const id of FIELD_IDS) {
+				if (typeof raw.fields[id] === 'boolean') result.fields[id] = raw.fields[id];
+			}
+		}
+		if (raw.priceMode === 'all' || raw.priceMode === 'first') result.priceMode = raw.priceMode;
+		if (typeof raw.autoLocate === 'boolean') result.autoLocate = raw.autoLocate;
+		if ([0, 30, 90, 300].includes(Number(raw.autoRefresh))) result.autoRefresh = Number(raw.autoRefresh);
+		return result;
+	}
+
+	function loadSettings() {
+		try {
+			const raw = localStorage.getItem(SETTINGS_KEY);
+			return normalizeSettings(raw ? JSON.parse(raw) : null);
+		}
+		catch {
+			return normalizeSettings(null);
+		}
+	}
+
+	function saveSettings() {
+		try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+		catch (error) { console.warn('[LCSC] 无法保存设置', error); }
+	}
+
+	function el(tag, className, text) {
+		const node = document.createElement(tag);
+		if (className) node.className = className;
+		if (text !== undefined) node.textContent = text;
+		return node;
+	}
+
+	function buildSettingsForm() {
+		const host = els.fieldGroups;
+		host.replaceChildren();
+		for (const group of FIELD_GROUPS) {
+			const ids = FIELD_IDS.filter(id => FIELD_DEFS[id].group === group);
+			if (!ids.length) continue;
+			const block = el('div', 'toggle-group');
+			block.append(el('div', 'toggle-group-title', group));
+			for (const id of ids) {
+				const def = FIELD_DEFS[id];
+				const row = el('label', 'switch-row');
+				const copy = el('div', 'switch-copy');
+				copy.append(el('span', 'switch-title', def.label), el('span', 'switch-desc', def.desc));
+				const input = document.createElement('input');
+				input.type = 'checkbox';
+				input.dataset.field = id;
+				input.setAttribute('aria-label', '显示' + def.label);
+				const sw = el('span', 'switch');
+				sw.setAttribute('aria-hidden', 'true');
+				row.append(copy, input, sw);
+				block.append(row);
+			}
+			host.append(block);
+		}
+	}
+
+	function syncSettingsControls() {
+		for (const input of els.fieldGroups.querySelectorAll('input[data-field]')) {
+			input.checked = Boolean(settings.fields[input.dataset.field]);
+		}
+		els.priceModeSel.value = settings.priceMode;
+		els.autoRefreshSel.value = String(settings.autoRefresh);
+		els.autoLocateChk.checked = settings.autoLocate;
+	}
+
+	function openSettings() {
+		syncSettingsControls();
+		els.settingsView.hidden = false;
+		els.settingsBtn.setAttribute('aria-expanded', 'true');
+		els.settingsView.querySelector('.settings-scroll').scrollTop = 0;
+	}
+
+	function closeSettings() {
+		els.settingsView.hidden = true;
+		els.settingsBtn.setAttribute('aria-expanded', 'false');
+	}
+
+	function showToast(message) {
+		els.toast.textContent = message;
+		els.toast.classList.add('is-show');
+		if (toastTimer) clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => els.toast.classList.remove('is-show'), 1800);
+	}
+
+	function scheduleAutoRefresh() {
+		if (autoRefreshTimer) {
+			clearInterval(autoRefreshTimer);
+			autoRefreshTimer = null;
+		}
+		if (!settings.autoRefresh) return;
+		autoRefreshTimer = setInterval(() => {
+			if (document.visibilityState === 'hidden') return;
+			if (state.status !== 'success' || !state.context || !state.context.query) return;
+			startQuery(state.context, true);
+		}, settings.autoRefresh * 1000);
+	}
+
+	/* --------------------------- component data -------------------------- */
+
+	function safeGet(object, method) {
+		try {
+			return object && typeof object[method] === 'function' ? object[method]() : undefined;
+		}
+		catch {
+			return undefined;
+		}
+	}
+
+	function cleanText(value) {
+		if (value === null || value === undefined) return '';
+		if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') return '';
+		const text = String(value).trim();
+		if (!text || text === 'undefined' || text === 'null') return '';
+		// EDA 会把尚未解析的属性模板（例如 "={Manufacturer Part}"）作为字符串返回，
+		// 这些不是真实的器件值，既不能显示为标题，也不能拿去商城搜索。
+		if (/^=\{[^{}]+\}$/.test(text) || /^=\([^()]+\)$/.test(text)) return '';
+		return text;
+	}
+
+	function normalizeKey(key) {
+		return String(key).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, '');
+	}
+
+	// 把 EDA 的「立创库类别」和商城 SMT 库标签统一为基础库 / 扩展库。
+	// 当前器件缺少该属性时，查询成功后再用商城匹配结果的 smtLabel 兜底。
+	function parseLibraryType(rawValue, source) {
+		const raw = cleanText(rawValue);
+		if (!raw) return null;
+		const key = normalizeKey(raw);
+		let kind = null;
+		if (key === 'basic' || key === 'basicpart' || key === 'standard' || key === 'smt基础库' || key === '基础库' || key.endsWith('基础库')) {
+			kind = 'basic';
+		}
+		else if (key === 'extended' || key === 'extendedpart' || key === 'extend' || key === 'smt扩展库' || key === '扩展库' || key.endsWith('扩展库')) {
+			kind = 'extended';
+		}
+		if (!kind) return null;
+		return { kind, label: kind === 'basic' ? '基础库' : '扩展库', raw, source: source || 'unknown' };
+	}
+
+	function resolveLibraryType(context, part) {
+		if (context && context.library) return context.library;
+		if (part && part.library) return part.library;
+		return { kind: 'unknown', label: '未标注', raw: '', source: 'none' };
+	}
+
+	function normalizeModel(value) {
+		return String(value).toUpperCase().replace(/[\s\-_\/]+/g, '');
+	}
+
+	function extractCodeFromText(value) {
+		const match = String(value || '').trim().toUpperCase().match(/(?:^|[^A-Z0-9])C(\d{4,})(?![A-Z0-9])/);
+		return match ? 'C' + match[1] : null;
+	}
+
+	function parseSupplierCode(value) {
+		const text = cleanText(value).toUpperCase();
+		if (!text) return null;
+		if (/^C\d+$/.test(text)) return text;
+		return extractCodeFromText(text);
+	}
+
+	function readComponentContext(component) {
+		const primitiveId = cleanText(safeGet(component, 'getState_PrimitiveId'));
+		const designator = cleanText(safeGet(component, 'getState_Designator'));
+		const name = cleanText(safeGet(component, 'getState_Name'));
+		const manufacturer = cleanText(safeGet(component, 'getState_Manufacturer'));
+		const manufacturerId = cleanText(safeGet(component, 'getState_ManufacturerId'));
+		const supplier = cleanText(safeGet(component, 'getState_Supplier'));
+		const supplierId = cleanText(safeGet(component, 'getState_SupplierId'));
+		const value = cleanText(safeGet(component, 'getState_Value'));
+		let rawProps = {};
+		try {
+			const props = component.getState_OtherProperty();
+			if (props && typeof props === 'object') rawProps = props;
+		}
+		catch { /* 保持空属性表 */ }
+
+		const props = [];
+		for (const [key, rawValue] of Object.entries(rawProps)) {
+			const textValue = cleanText(rawValue);
+			if (!textValue) continue;
+			props.push({ key, normalizedKey: normalizeKey(key), value: textValue });
+		}
+		let library = null;
+		for (const prop of props) {
+			if (!LIBRARY_KEYS.has(prop.normalizedKey)) continue;
+			library = parseLibraryType(prop.value, 'component');
+			if (library) break;
+		}
+
+		let code = parseSupplierCode(supplierId);
+		if (!code) {
+			for (const prop of props) {
+				if (!SUPPLIER_KEYS.has(prop.normalizedKey)) continue;
+				const found = parseSupplierCode(prop.value);
+				if (found) { code = found; break; }
+			}
+		}
+		if (!code) code = extractCodeFromText(name) || extractCodeFromText(value);
+
+		let mpn = cleanText(manufacturerId);
+		if (!mpn) {
+			const found = props.find(prop => MODEL_KEYS.has(prop.normalizedKey));
+			if (found) mpn = found.value;
+		}
+
+		let query = null;
+		if (code) query = { keyword: code, kind: 'code', sourceLabel: '立创编号' };
+		else if (mpn) query = { keyword: mpn, kind: 'mpn', sourceLabel: '制造商型号' };
+		else if (value) query = { keyword: value, kind: 'keyword', sourceLabel: '规格值' };
+		else if (name) query = { keyword: name, kind: 'keyword', sourceLabel: '器件名称' };
+
+		const key = primitiveId || [designator, name, value, supplierId].join('|');
+		return {
+			key, primitiveId, designator, name, manufacturer, manufacturerId, supplier, supplierId, value,
+			otherProperties: props,
+			library,
+			query,
+		};
+	}
+
+	async function collectSelectedComponents() {
+		const api = window.eda;
+		if (!api || !api.sch_SelectControl) return [];
+		const selected = await api.sch_SelectControl.getAllSelectedPrimitives();
+		if (!Array.isArray(selected) || !selected.length) return [];
+
+		const direct = [];
+		const parentIds = [];
+		for (const primitive of selected) {
+			if (!primitive) continue;
+			const type = safeGet(primitive, 'getState_PrimitiveType');
+			const isComponent = type === 'Component'
+				|| (typeof primitive.getState_SupplierId === 'function' && typeof primitive.getState_Designator === 'function' && typeof primitive.getState_Value === 'function');
+			if (isComponent) {
+				direct.push(primitive);
+				continue;
+			}
+			const parentId = cleanText(safeGet(primitive, 'getState_ParentPrimitiveId'));
+			if (parentId) parentIds.push(parentId);
+		}
+
+		if (!direct.length && parentIds.length && api.sch_PrimitiveComponent && typeof api.sch_PrimitiveComponent.get === 'function') {
+			const unique = [...new Set(parentIds)];
+			try {
+				const parents = await api.sch_PrimitiveComponent.get(unique);
+				const list = Array.isArray(parents) ? parents : [parents];
+				for (const parent of list) if (parent) direct.push(parent);
+			}
+			catch (error) {
+				console.warn('[LCSC] 无法解析父器件', error);
+			}
+		}
+
+		const result = [];
+		const seen = new Set();
+		for (const component of direct) {
+			const id = cleanText(safeGet(component, 'getState_PrimitiveId'))
+				|| [safeGet(component, 'getState_Designator'), safeGet(component, 'getState_X'), safeGet(component, 'getState_Y')].join('|');
+			if (seen.has(id)) continue;
+			seen.add(id);
+			result.push(component);
+		}
+		return result;
+	}
+
+	/* ------------------------------ selection ---------------------------- */
+
+	function signatureOf(context) {
+		return [context.key, context.designator, context.name, context.value, context.manufacturer, context.manufacturerId, context.supplierId, context.library ? context.library.kind : '', context.query ? context.query.keyword : ''].join('|');
+	}
+
+	function abortActive() {
+		if (state.controller) {
+			try { state.controller.abort('cancelled'); }
+			catch { state.controller.abort(); }
+			state.controller = null;
+		}
+	}
+
+	function setSpecialState(status, detail) {
+		const signature = status + ':' + (detail || '');
+		if (state.specialSignature === signature && state.status === status && !state.context) return;
+		abortActive();
+		state.seq += 1;
+		state.specialSignature = signature;
+		state.status = status;
+		state.context = null;
+		state.contextSignature = '';
+		state.query = null;
+		state.data = null;
+		state.error = null;
+		state.updatedAt = 0;
+		state.multiCount = status === 'multiple' ? (detail || 0) : 0;
+		render(true);
+	}
+
+	async function pollSelection() {
+		if (pollBusy) return;
+		pollBusy = true;
+		try {
+			const api = window.eda;
+			if (!api || !api.dmt_SelectControl || !api.sch_SelectControl) return;
+			const doc = await api.dmt_SelectControl.getCurrentDocumentInfo();
+			if (!doc) {
+				setSpecialState('idle');
+				return;
+			}
+			state.documentType = doc.documentType;
+			if (doc.documentType !== 1) {
+				setSpecialState('unsupported', doc.documentType);
+				return;
+			}
+			const components = await collectSelectedComponents();
+			if (!components.length) {
+				setSpecialState('idle');
+				return;
+			}
+			if (components.length > 1) {
+				setSpecialState('multiple', components.length);
+				return;
+			}
+			const context = readComponentContext(components[0]);
+			const signature = signatureOf(context);
+			if (state.context && state.contextSignature === signature) return;
+
+			state.specialSignature = '';
+			state.context = context;
+			state.contextSignature = signature;
+			state.multiCount = 0;
+			if (settings.autoLocate) positionBesidePointer();
+
+			if (!context.query) {
+				abortActive();
+				state.seq += 1;
+				state.status = 'noquery';
+				state.query = null;
+				state.data = null;
+				state.error = null;
+				state.updatedAt = 0;
+				render(true);
+				return;
+			}
+			startQuery(context, false);
+		}
+		catch (error) {
+			console.warn('[LCSC] 读取选区失败', error);
+		}
+		finally {
+			pollBusy = false;
+		}
+	}
+
+	/* ------------------------------ positioning --------------------------- */
+
+	function trackPointer(event) {
+		if (!event || typeof event.clientX !== 'number' || typeof event.clientY !== 'number') return;
+		if (event.clientX < 0 || event.clientY < 0) return;
+		lastPointer = { x: event.clientX, y: event.clientY, at: Date.now() };
+	}
+
+	function attachPointerTracking() {
+		try {
+			const host = window.parent;
+			if (!host || host === window) return;
+			const hostDocument = host.document;
+			for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) {
+				hostDocument.addEventListener(type, trackPointer, { capture: true, passive: true });
+			}
+		}
+		catch (error) {
+			console.warn('[LCSC] 无法跟踪编辑器指针', error);
+		}
+	}
+
+	async function positionBesidePointer() {
+		if (!settings.autoLocate || !lastPointer) return;
+		const api = window.eda;
+		if (!api || !api.sys_IFrame || typeof api.sys_IFrame.modifyIFrame !== 'function') return;
+		let viewportWidth = 1920;
+		let viewportHeight = 1080;
+		try {
+			viewportWidth = Number(window.parent.innerWidth) || viewportWidth;
+			viewportHeight = Number(window.parent.innerHeight) || viewportHeight;
+		}
+		catch { /* 使用默认视口尺寸 */ }
+
+		const margin = 12;
+		const gap = 26;
+		const verticalGap = 18;
+		let x = lastPointer.x + gap;
+		if (x + PANEL_WIDTH + margin > viewportWidth) x = lastPointer.x - PANEL_WIDTH - gap;
+		let y = lastPointer.y + verticalGap;
+		if (y + PANEL_HEIGHT + WINDOW_CHROME_HEIGHT + margin > viewportHeight) {
+			const above = lastPointer.y - PANEL_HEIGHT - WINDOW_CHROME_HEIGHT - verticalGap;
+			// 屏幕中部偏下时，上下都放不下完整浮窗：优先贴近指针并整体收进视口，
+			// 不要为了“放在上方”而跳回屏幕顶端，导致浮窗离器件很远。
+			y = above >= margin ? above : viewportHeight - PANEL_HEIGHT - WINDOW_CHROME_HEIGHT - margin;
+		}
+		x = Math.min(Math.max(margin, x), Math.max(margin, viewportWidth - PANEL_WIDTH - margin));
+		y = Math.min(Math.max(margin, y), Math.max(margin, viewportHeight - PANEL_HEIGHT - WINDOW_CHROME_HEIGHT - margin));
+		try {
+			const moved = await api.sys_IFrame.modifyIFrame(FRAME_ID, { x: Math.round(x), y: Math.round(y) });
+			if (!moved) console.warn('[LCSC] 浮窗定位失败');
+		}
+		catch (error) {
+			console.warn('[LCSC] 浮窗定位异常', error);
+		}
+	}
+
+	/* ------------------------------- network ----------------------------- */
+
+	function numberOrNull(value) {
+		if (value === null || value === undefined || value === '') return null;
+		const number = Number(value);
+		return Number.isFinite(number) ? number : null;
+	}
+
+	function normalizeProduct(record, query, match, matchLabel, matchTone) {
+		const product = record && record.productVO && typeof record.productVO === 'object' ? record.productVO : {};
+		const stock = numberOrNull(product.stockNumber) ?? numberOrNull(product.validStockNumber) ?? numberOrNull(record && record.totalStockNumber);
+		const rawPrices = Array.isArray(product.productPriceList) ? product.productPriceList : [];
+		const prices = rawPrices.map(tier => ({
+			start: numberOrNull(tier && (tier.startPurchasedNumber ?? tier.spNumber)),
+			end: numberOrNull(tier && (tier.endPurchasedNumber ?? tier.epNumber)),
+			price: numberOrNull(tier && (tier.productPrice ?? tier.thePrice)),
+		})).filter(tier => tier.price !== null).sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
+
+		const rawParams = record && record.paramLinkedMap && typeof record.paramLinkedMap === 'object' ? record.paramLinkedMap : {};
+		const params = [];
+		for (const [key, rawValue] of Object.entries(rawParams)) {
+			const textValue = typeof rawValue === 'string' || typeof rawValue === 'number' ? String(rawValue).trim() : '';
+			if (key && textValue) params.push({ key: String(key), value: textValue });
+		}
+
+		const normalizedModel = normalizeModel(product.productModel || '');
+		let finalMatch = match;
+		let finalLabel = matchLabel;
+		let finalTone = matchTone;
+		if (query.kind === 'code') {
+			if (String(product.productCode || '').trim().toUpperCase() === query.keyword.toUpperCase()) {
+				finalMatch = 'code'; finalLabel = '立创编号匹配'; finalTone = 'code';
+			}
+		}
+		else if (query.kind === 'mpn') {
+			if (normalizedModel && normalizedModel === normalizeModel(query.keyword)) {
+				finalMatch = 'mpn'; finalLabel = '型号精确匹配'; finalTone = 'mpn';
+			}
+		}
+		else if (normalizedModel && normalizedModel === normalizeModel(query.keyword)) {
+			finalMatch = 'mpn'; finalLabel = '型号匹配'; finalTone = 'mpn';
+		}
+
+		return {
+			keyword: query.keyword,
+			queryKind: query.kind,
+			match: finalMatch,
+			matchLabel: finalLabel,
+			matchTone: finalTone,
+			part: {
+				productId: cleanText(product.productId),
+				productCode: cleanText(product.productCode),
+				productModel: cleanText(product.productModel),
+				productName: cleanText(product.productName) || cleanText(record && record.lightProductName),
+				brand: cleanText(product.productGradePlateName) || cleanText(record && record.lightBrandName),
+				packageName: cleanText(product.encapsulationModel) || cleanText(record && record.lightStandard),
+				category: cleanText(record && record.lightCatalogName),
+				stock,
+				minBuy: numberOrNull(product.minBuyNumber),
+				unit: cleanText(product.productUnit) || '个',
+				sales: numberOrNull(product.recentlySalesCount),
+				prices,
+				params,
+				hasStockNow: product.hasStockNow === 'yes' || product.productStockStatus === 'yes',
+				library: parseLibraryType(product.smtLabel || record.smtLabel, 'mall'),
+			},
+		};
+	}
+
+	async function searchLcscApi(keyword, signal) {
+		const body = {
+			currentPage: 1, pageSize: 20, catalogIdFilter: '', brandIdFilter: '', standardFilter: '',
+			arrangeFilter: '', labelFilter: '', authenticationFilter: '', keyword, sortNumber: 0,
+			satisfyStockType: '', startPrice: '', endPrice: '', demandNumber: '', spotFilter: 1,
+			discountFilter: 1, hasDataFile: false, brandPlaceFilter: '', secondKeyword: '',
+			queryParameterValue: '', lastParamName: '',
+		};
+		let response;
+		try {
+			response = await fetch(API_URL, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+				body: JSON.stringify(body),
+				cache: 'no-store',
+				credentials: 'omit',
+				referrerPolicy: 'no-referrer',
+				signal,
+			});
+		}
+		catch (error) {
+			if (error && error.name === 'AbortError') throw error;
+			throw new Error('NETWORK');
+		}
+		if (!response.ok) throw new Error('HTTP:' + response.status);
+		let payload;
+		try { payload = await response.json(); }
+		catch (error) {
+			if (error && error.name === 'AbortError') throw error;
+			throw new Error('BAD_JSON');
+		}
+		if (!payload || payload.code !== 200) {
+			const detail = payload && payload.msg ? String(payload.msg) : (payload && payload.code !== undefined ? String(payload.code) : '未知错误');
+			throw new Error('API:' + detail);
+		}
+		const records = payload.result && payload.result.searchResult && payload.result.searchResult.productRecordList;
+		return Array.isArray(records) ? records : [];
+	}
+
+	// EDA 自带商城数据网关：返回可售库存、按起订量展示的阶梯价和立创商品编号。
+	// 把它转换成商城搜索接口的 productVO 结构，后面的匹配与展示逻辑即可共用。
+	function normalizeEdaRecord(item) {
+		if (!item || typeof item !== 'object') return null;
+		const prices = (Array.isArray(item.priceList) ? item.priceList : [])
+			.map(tier => ({
+				productPrice: tier && tier.price,
+				startPurchasedNumber: tier && tier.startNumber,
+				endPurchasedNumber: tier && tier.endNumber,
+			}))
+			.filter(tier => numberOrNull(tier.productPrice) !== null);
+		const minBuy = prices.length ? numberOrNull(prices[0].startPurchasedNumber) : numberOrNull(item.splitRatio);
+		const stock = numberOrNull(item.stockNumber);
+		const partClass = cleanText(item['JLCPCB Part Class']);
+		const libraryLabel = partClass === 'Basic Part' ? 'SMT基础库' : (partClass === 'Extended Part' ? 'SMT扩展库' : '');
+		return {
+			productVO: {
+				productId: cleanText(item.id),
+				productCode: cleanText(item.code || item.number),
+				productModel: cleanText(item.model),
+				productName: cleanText(item.name || item.highlightName) || cleanText(item.model),
+				productGradePlateName: cleanText(item.brandName),
+				encapsulationModel: cleanText(item.standard),
+				stockNumber: stock === null ? '' : stock,
+				minBuyNumber: minBuy === null ? '' : minBuy,
+				productUnit: cleanText(item.stockUnit) || '个',
+				recentlySalesCount: item.recentSold,
+				productPriceList: prices,
+				hasStockNow: stock !== null && stock > 0 ? 'yes' : '',
+				productStockStatus: stock !== null && stock > 0 ? 'yes' : '',
+				smtLabel: libraryLabel,
+			},
+			lightCatalogName: cleanText(item.catalogName),
+		};
+	}
+
+	function edaApiUrl() {
+		try {
+			const origin = window.parent.location.origin;
+			if (/^https?:\/\//.test(origin)) return origin + '/api/eda/product/search';
+		}
+		catch { /* 使用国内版默认地址 */ }
+		return 'https://pro.lceda.cn/api/eda/product/search';
+	}
+
+	async function searchEdaCatalog(keyword, signal) {
+		let response;
+		try {
+			response = await fetch(edaApiUrl(), {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+				body: JSON.stringify({ keyword, currPage: 1, pageSize: 20 }),
+				credentials: 'include',
+				cache: 'no-store',
+				signal,
+			});
+		}
+		catch (error) {
+			if (error && error.name === 'AbortError') throw error;
+			throw new Error('EDA_NETWORK');
+		}
+		if (!response.ok) throw new Error('EDA_HTTP:' + response.status);
+		let payload;
+		try { payload = await response.json(); }
+		catch (error) {
+			if (error && error.name === 'AbortError') throw error;
+			throw new Error('EDA_BAD_JSON');
+		}
+		if (!payload || payload.code !== 200 || !payload.result || !Array.isArray(payload.result.productList)) {
+			throw new Error('EDA_API:' + (payload && payload.msg ? String(payload.msg) : 'BAD_RESPONSE'));
+		}
+		return payload.result.productList.map(normalizeEdaRecord).filter(Boolean);
+	}
+
+	async function searchLcsc(keyword, signal) {
+		let primaryError;
+		try {
+			return { records: await searchLcscApi(keyword, signal), source: 'retail' };
+		}
+		catch (error) {
+			if (error && error.name === 'AbortError') throw error;
+			primaryError = error;
+		}
+		// 商城零售接口偶尔会要求登录（code 411）或触发限流。
+		// EDA 自带的商城数据网关仍能返回可售库存与阶梯价，因此作为自动备用通道。
+		try {
+			return { records: await searchEdaCatalog(keyword, signal), source: 'eda' };
+		}
+		catch (error) {
+			if (error && error.name === 'AbortError') throw error;
+			console.warn('[LCSC] 商城接口查询失败', primaryError);
+			console.warn('[LCSC] EDA 备用通道查询失败', error);
+			throw new Error('ALL_FAILED');
+		}
+	}
+
+	async function searchAndMatch(query, signal) {
+		const response = await searchLcsc(query.keyword, signal);
+		const records = response.records;
+		if (!records.length) return null;
+		let chosen = null;
+		let match = 'fallback';
+		let label = '最相关结果';
+		let tone = 'fallback';
+		if (query.kind === 'code') {
+			const wanted = query.keyword.trim().toUpperCase();
+			chosen = records.find(record => String(record && record.productVO && record.productVO.productCode || '').trim().toUpperCase() === wanted) || null;
+			if (chosen) { match = 'code'; label = '立创编号匹配'; tone = 'code'; }
+		}
+		else if (query.kind === 'mpn') {
+			const wanted = normalizeModel(query.keyword);
+			chosen = records.find(record => normalizeModel(record && record.productVO && record.productVO.productModel || '') === wanted) || null;
+			if (chosen) { match = 'mpn'; label = '型号精确匹配'; tone = 'mpn'; }
+		}
+		if (!chosen) chosen = records[0];
+		const normalized = normalizeProduct(chosen, query, match, label, tone);
+		normalized.part.source = response.source;
+		return normalized;
+	}
+
+	function abortWithReason(controller, reason) {
+		try { controller.abort(reason); }
+		catch { controller.abort(); }
+	}
+
+	async function startQuery(context, force) {
+		const query = context.query;
+		if (!query) return;
+		const cacheKey = query.kind + ':' + query.keyword.trim().toUpperCase();
+		if (!force) {
+			const cached = cache.get(cacheKey);
+			if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+				abortActive();
+				state.seq += 1;
+				state.status = 'success';
+				state.query = query;
+				state.data = cached.data;
+				state.error = null;
+				state.updatedAt = cached.at;
+				render(true);
+				return;
+			}
+		}
+
+		abortActive();
+		const seq = ++state.seq;
+		const controller = new AbortController();
+		state.controller = controller;
+		state.status = 'loading';
+		state.query = query;
+		state.data = null;
+		state.error = null;
+		state.updatedAt = 0;
+		render(true);
+
+		const timeout = setTimeout(() => abortWithReason(controller, 'timeout'), REQUEST_TIMEOUT_MS);
+		try {
+			const result = await searchAndMatch(query, controller.signal);
+			if (seq !== state.seq) return;
+			if (!result) {
+				state.status = 'empty';
+				state.data = null;
+				state.updatedAt = 0;
+				render(true);
+				return;
+			}
+			const now = Date.now();
+			state.status = 'success';
+			state.data = result;
+			state.updatedAt = now;
+			cache.set(cacheKey, { at: now, data: result });
+			if (cache.size > 80) {
+				const oldestKey = cache.keys().next().value;
+				cache.delete(oldestKey);
+			}
+			render(true);
+		}
+		catch (error) {
+			if (seq !== state.seq) return;
+			if (error && error.name === 'AbortError') {
+				if (controller.signal.reason === 'timeout') {
+					state.status = 'error';
+					state.error = new Error('TIMEOUT');
+					render(true);
+				}
+				return;
+			}
+			state.status = 'error';
+			state.error = error;
+			render(true);
+		}
+		finally {
+			clearTimeout(timeout);
+			if (seq === state.seq && state.controller === controller) state.controller = null;
+		}
+	}
+
+	/* ------------------------------ formatting ---------------------------- */
+
+	function formatInteger(value) {
+		const number = numberOrNull(value);
+		if (number === null) return '—';
+		return Math.round(number).toLocaleString('zh-CN');
+	}
+
+	function formatPrice(value) {
+		const number = numberOrNull(value);
+		if (number === null) return '—';
+		return number.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+	}
+
+	function formatTime(timestamp) {
+		if (!timestamp) return '—';
+		return new Date(timestamp).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+	}
+
+	function formatFullTime(timestamp) {
+		if (!timestamp) return '';
+		return new Date(timestamp).toLocaleString('zh-CN', { hour12: false });
+	}
+
+	function formatTier(tier) {
+		const start = formatInteger(tier.start);
+		if (tier.end === null || tier.end < 0) return start + '+';
+		if (tier.end === tier.start) return start;
+		return start + '–' + formatInteger(tier.end);
+	}
+
+	function friendlyError(error) {
+		const code = error && error.message ? String(error.message) : '';
+		if (code === 'NETWORK') return '网络连接失败，暂时无法访问立创商城。请检查网络连接后重试。';
+		if (code === 'TIMEOUT') return '这次查询等待超时了。立创商城响应较慢，请稍后再试一次。';
+		if (code === 'BAD_JSON') return '立创商城返回了无法解析的数据，可能是接口暂时调整，请稍后重试。';
+		if (code.startsWith('HTTP:')) return '立创商城接口暂时不可用（HTTP ' + code.slice(5) + '），请稍后重试。';
+		if (code.startsWith('API:')) return '立创商城没有返回有效行情：' + code.slice(4) + '。请稍后重试。';
+		if (code === 'ALL_FAILED') return '暂时无法获取行情。立创商城接口繁忙，EDA 备用通道也未能返回数据，请稍后重试。';
+		return '查询过程中出现了意外情况，请稍后重试。';
+	}
+
+	function openExternal(url) {
+		if (!url) return;
+		try {
+			const api = window.eda;
+			if (api && api.sys_Window && typeof api.sys_Window.open === 'function') {
+				api.sys_Window.open(url, '_blank');
+				return;
+			}
+		}
+		catch (error) {
+			console.warn('[LCSC] 打开链接失败', error);
+		}
+		try { window.open(url, '_blank', 'noopener,noreferrer'); }
+		catch (error) { console.warn('[LCSC] 打开链接失败', error); }
+	}
+
+	function searchUrl(keyword) {
+		return 'https://so.szlcsc.com/global.html?k=' + encodeURIComponent(keyword);
+	}
+
+	function currentOpenInfo() {
+		if (state.status === 'success' && state.data && state.data.part) {
+			const part = state.data.part;
+			if (/^\d+$/.test(part.productId)) {
+				return { url: 'https://item.szlcsc.com/' + part.productId + '.html', label: '查看商品页' };
+			}
+			if (part.productCode) return { url: searchUrl(part.productCode), label: '去立创搜索' };
+		}
+		const keyword = state.context && state.context.query ? state.context.query.keyword : (state.query ? state.query.keyword : '');
+		if (keyword) return { url: searchUrl(keyword), label: '去立创搜索' };
+		return null;
+	}
+
+	/* ------------------------------ rendering ----------------------------- */
+
+	function makeStateCard(options) {
+		const card = el('section', 'state-card' + (options.tone ? ' tone-' + options.tone : ''));
+		const orb = el('div', 'state-orb');
+		orb.innerHTML = options.icon || ICONS.search;
+		const title = el('h3', 'state-title', options.title);
+		const text = el('p', 'state-text', options.text);
+		card.append(orb, title, text);
+		if (options.extra) card.append(options.extra);
+		if (options.actions && options.actions.length) {
+			const actions = el('div', 'state-actions');
+			for (const action of options.actions) {
+				const button = el('button', 'btn ' + (action.primary ? 'btn-primary' : 'btn-ghost'), action.label);
+				button.type = 'button';
+				button.addEventListener('click', action.onClick);
+				actions.append(button);
+			}
+			card.append(actions);
+		}
+		return card;
+	}
+
+	function idleView() {
+		const pills = el('div', 'feature-pills');
+		for (const label of ['实时库存', '人民币阶梯价', '显示项可配置']) pills.append(el('span', 'feature-pill', label));
+		return makeStateCard({
+			icon: ICONS.chip,
+			title: '选中器件，行情自动呈现',
+			text: '在原理图中单击任意器件，浮窗会自动查询立创商城，并显示它的实时库存、阶梯价格与规格信息。',
+			extra: pills,
+		});
+	}
+
+	function unsupportedView() {
+		const isPcb = state.documentType === 3;
+		return makeStateCard({
+			icon: ICONS.schematic,
+			tone: 'slate',
+			title: isPcb ? '请切换到原理图页面' : '请打开一张原理图',
+			text: isPcb
+				? '当前是 PCB 编辑器。器件库存浮窗目前支持立创EDA专业版原理图，切换到原理图后再选择器件即可。'
+				: '选中器件自动查看行情的功能目前支持立创EDA专业版原理图。打开一张原理图，然后选择器件即可。',
+		});
+	}
+
+	function multipleView() {
+		return makeStateCard({
+			icon: ICONS.layers,
+			tone: 'amber',
+			title: '已选中 ' + state.multiCount + ' 个器件',
+			text: '浮窗一次展示一个器件的行情。请取消多余的选择，只保留你想查看的一个器件，行情会自动切换。',
+		});
+	}
+
+	function noQueryView() {
+		return makeStateCard({
+			icon: ICONS.search,
+			tone: 'amber',
+			title: '缺少可查询的器件信息',
+			text: '当前器件没有立创编号，也没有制造商型号或规格值。请在器件属性中补充「供应商编号」或「制造商编号」，然后重新选择它。',
+		});
+	}
+
+	function errorView() {
+		return makeStateCard({
+			icon: ICONS.wifi,
+			tone: 'red',
+			title: '查询未完成',
+			text: friendlyError(state.error) + (state.query ? '（关键词：' + state.query.keyword + '）' : ''),
+			actions: [{ label: '重新查询', primary: true, onClick: () => refreshCurrent() }],
+		});
+	}
+
+	function emptyView() {
+		const keyword = state.query ? state.query.keyword : '';
+		return makeStateCard({
+			icon: ICONS.search,
+			tone: 'amber',
+			title: '没有找到匹配的商城器件',
+			text: '立创商城没有返回与「' + keyword + '」相关的器件。请检查器件型号是否完整，或前往立创商城手动搜索。',
+			actions: [{ label: '重新查询', onClick: () => refreshCurrent() }],
+		});
+	}
+
+	function allHiddenView() {
+		return makeStateCard({
+			icon: ICONS.sliders,
+			title: '行情字段已全部隐藏',
+			text: '已取得该器件的实时数据，但当前没有勾选任何要显示的信息项。打开显示设置，重新勾选你关心的字段。',
+			actions: [{ label: '打开显示设置', primary: true, onClick: openSettings }],
+		});
+	}
+
+	function loadingView() {
+		const fragment = document.createDocumentFragment();
+		const stock = el('div', 'skeleton-card');
+		stock.append(el('div', 'sk sk-label'), el('div', 'sk sk-big'), el('div', 'sk sk-small'));
+		const price = el('div', 'skeleton-card');
+		price.append(el('div', 'sk sk-row w40'), el('div', 'sk sk-row w80'), el('div', 'sk sk-row w65'), el('div', 'sk sk-row w80'));
+		fragment.append(stock, price);
+		const note = el('div', 'disclaimer', '正在从立创商城获取实时库存与报价…');
+		fragment.append(note);
+		return fragment;
+	}
+
+	function renderStockCard(part) {
+		const card = el('section', 'stock-card');
+		if (part.stock === null) card.classList.add('is-unknown');
+		else if (part.stock <= 0) card.classList.add('is-out');
+
+		const top = el('div', 'stock-top');
+		const viaEda = part.source === 'eda';
+		top.append(el('div', 'stock-label', viaEda ? '商城可售库存' : '商城现货库存'));
+		const pill = el('div', 'stock-pill');
+		pill.append(el('span', 'dot'));
+		if (part.stock === null) {
+			pill.classList.add('unknown');
+			pill.append(el('span', '', '库存未知'));
+		}
+		else if (part.stock > 0) {
+			pill.append(el('span', '', '有现货'));
+		}
+		else {
+			pill.classList.add('out');
+			pill.append(el('span', '', '暂时缺货'));
+		}
+		top.append(pill);
+
+		const valueRow = el('div', 'stock-value-row');
+		valueRow.append(el('span', 'stock-value', part.stock === null ? '—' : formatInteger(part.stock)));
+		if (part.stock !== null) valueRow.append(el('span', 'stock-unit', part.unit));
+
+		let noteText;
+		if (part.stock === null) noteText = '暂无库存数据 · 请稍后刷新';
+		else if (viaEda) noteText = part.stock > 0 ? '立创EDA 内置商城通道 · 当前可售库存' : '当前可售库存为 0，建议查看替代料或补货安排';
+		else noteText = part.stock > 0 ? '当前可售库存 · 数据来自立创商城' : '当前库存为 0，建议查看替代料或补货安排';
+		card.append(top, valueRow, el('div', 'stock-note', noteText));
+		return card;
+	}
+
+	function renderPriceCard(part) {
+		const card = el('section', 'data-card');
+		const onlyFirst = settings.priceMode === 'first';
+		const head = el('div', 'card-head');
+		head.append(el('div', 'card-title', onlyFirst ? '起订价' : '人民币阶梯价'));
+		head.append(el('div', 'card-note', '人民币 / ' + (part.unit || '个')));
+		card.append(head);
+
+		if (!part.prices.length) {
+			card.append(el('div', 'price-empty', '暂无可售价格，请以立创商城页面为准。'));
+			return card;
+		}
+		const tiers = onlyFirst ? part.prices.slice(0, 1) : part.prices;
+		const list = el('div', 'price-list');
+		tiers.forEach((tier, index) => {
+			const row = el('div', 'price-row' + (index === 0 ? ' is-first' : ''));
+			const quantity = el('div', 'price-qty');
+			if (index === 0) quantity.append(el('span', 'first-tag', '起订'));
+			quantity.append(el('span', '', formatTier(tier)));
+			row.append(quantity, el('span', 'price-val', '¥ ' + formatPrice(tier.price)));
+			list.append(row);
+		});
+		card.append(list);
+		return card;
+	}
+
+	function renderInfoCard(part) {
+		const rows = [];
+		if (settings.fields.moq) rows.push({ label: '起订量', value: part.minBuy === null ? '—' : formatInteger(part.minBuy) + ' ' + (part.unit || '个') });
+		if (settings.fields.productCode) rows.push({ label: '立创编号', value: part.productCode || '—', mono: true });
+		if (settings.fields.brand) rows.push({ label: '品牌 / 制造商', value: part.brand || '—' });
+		if (settings.fields.model) rows.push({ label: '制造商型号', value: part.productModel || '—', mono: true });
+		if (settings.fields.package) rows.push({ label: '封装', value: part.packageName || '—' });
+		if (settings.fields.category) rows.push({ label: '商品分类', value: part.category || '—' });
+		if (settings.fields.sales) rows.push({ label: '近期销量', value: part.sales === null ? '暂无数据' : formatInteger(part.sales) + ' 次' });
+		if (!rows.length) return null;
+
+		const card = el('section', 'data-card');
+		const head = el('div', 'card-head');
+		head.append(el('div', 'card-title', '器件信息'));
+		head.append(el('div', 'card-note', '实时行情快照'));
+		const list = el('div', 'info-list');
+		for (const row of rows) {
+			const line = el('div', 'info-row');
+			line.append(el('span', 'info-label', row.label));
+			line.append(el('span', 'info-value' + (row.mono ? ' mono' : ''), row.value));
+			list.append(line);
+		}
+		card.append(head, list);
+		return card;
+	}
+
+	function renderDescriptionCard(part) {
+		const card = el('section', 'data-card');
+		const head = el('div', 'card-head');
+		head.append(el('div', 'card-title', '商品描述'));
+		card.append(head);
+		card.append(el('p', 'description-text', part.productName || '该器件暂未提供商品描述。'));
+		return card;
+	}
+
+	function renderParamsCard(part) {
+		const card = el('section', 'data-card');
+		const head = el('div', 'card-head');
+		head.append(el('div', 'card-title', '关键参数'));
+		head.append(el('div', 'card-note', part.params.length ? part.params.length + ' 项参数' : '暂无参数'));
+		card.append(head);
+		if (!part.params.length) {
+			card.append(el('div', 'params-empty', '立创商城暂未提供该器件的关键参数。'));
+			return card;
+		}
+		const grid = el('div', 'params-grid');
+		for (const param of part.params) {
+			const item = el('div', 'param-item');
+			item.append(el('div', 'param-key', param.key), el('div', 'param-val', param.value));
+			grid.append(item);
+		}
+		card.append(grid);
+		return card;
+	}
+
+	function renderSuccessContent() {
+		const part = state.data.part;
+		const fragment = document.createDocumentFragment();
+		let cards = 0;
+		if (settings.fields.stock) { fragment.append(renderStockCard(part)); cards += 1; }
+		if (settings.fields.price) { fragment.append(renderPriceCard(part)); cards += 1; }
+		const info = renderInfoCard(part);
+		if (info) { fragment.append(info); cards += 1; }
+		if (settings.fields.description) { fragment.append(renderDescriptionCard(part)); cards += 1; }
+		if (settings.fields.params) { fragment.append(renderParamsCard(part)); cards += 1; }
+		if (!cards) {
+			els.content.replaceChildren(allHiddenView());
+			return;
+		}
+		const viaEda = part.source === 'eda';
+		fragment.append(el('div', 'disclaimer', viaEda
+			? '行情来自立创EDA 内置商城通道 · 可售库存与起订量仅供参考，成交以商城页面为准'
+			: '数据来自立创商城公开接口 · 行情仅供参考，成交以商城页面为准'));
+		els.content.replaceChildren(fragment);
+	}
+
+	function renderContent() {
+		switch (state.status) {
+			case 'boot':
+				els.content.replaceChildren(loadingView());
+				break;
+			case 'idle':
+				els.content.replaceChildren(idleView());
+				break;
+			case 'unsupported':
+				els.content.replaceChildren(unsupportedView());
+				break;
+			case 'multiple':
+				els.content.replaceChildren(multipleView());
+				break;
+			case 'noquery':
+				els.content.replaceChildren(noQueryView());
+				break;
+			case 'error':
+				els.content.replaceChildren(errorView());
+				break;
+			case 'empty':
+				els.content.replaceChildren(emptyView());
+				break;
+			case 'loading':
+				els.content.replaceChildren(loadingView());
+				break;
+			case 'success':
+				if (state.data && state.data.part) renderSuccessContent();
+				break;
+			default:
+				els.content.replaceChildren();
+		}
+	}
+
+	function renderDeviceHeader() {
+		const status = state.status;
+		const context = state.context;
+		const part = state.data && state.data.part ? state.data.part : null;
+		let cardClass = 'device-card';
+		let designator = '待选';
+		let badgeText = '';
+		let badgeClass = 'match-badge code';
+		let showBadge = false;
+		let title = '在原理图中单击一个器件';
+		let sub = '选中后自动查询立创商城';
+
+		if (status === 'boot') {
+			cardClass += ' is-idle';
+			designator = '同步中';
+			title = '正在连接当前原理图…';
+			sub = '请保持浮窗开启，选中器件后行情会自动刷新';
+		}
+		else if (status === 'unsupported') {
+			cardClass += ' is-idle';
+			designator = '—';
+			title = state.documentType === 3 ? '当前是 PCB 编辑器' : '当前页面不是原理图';
+			sub = '请切换到原理图页面并选择一个器件';
+		}
+		else if (status === 'idle') {
+			cardClass += ' is-idle';
+		}
+		else if (status === 'multiple') {
+			cardClass += ' is-warn';
+			designator = '多选';
+			title = '已选中 ' + state.multiCount + ' 个器件';
+			sub = '请只保留一个器件，浮窗会自动切换行情';
+		}
+		else if (context) {
+			designator = context.designator || '器件';
+			title = context.value || context.name || context.manufacturerId || context.manufacturer || context.supplierId
+				|| (context.query ? context.query.keyword : '') || (part ? part.productName : '') || '原理图器件';
+			if (status === 'loading') {
+				sub = context.query ? '正在查询立创商城 · ' + context.query.keyword + '（' + context.query.sourceLabel + '）' : '正在查询立创商城…';
+			}
+			else if (status === 'success' && part) {
+				showBadge = true;
+				badgeText = state.data.matchLabel;
+				badgeClass = 'match-badge ' + (state.data.matchTone || 'code');
+				sub = '已匹配立创商城 · 查询：' + (context.query ? context.query.keyword : '');
+			}
+			else if (status === 'error') {
+				cardClass += ' is-error';
+				sub = '查询失败 · ' + (context.query ? context.query.keyword : '');
+			}
+			else if (status === 'empty') {
+				cardClass += ' is-warn';
+				sub = '未找到结果 · ' + (context.query ? context.query.keyword : '');
+			}
+			else if (status === 'noquery') {
+				cardClass += ' is-warn';
+				sub = '未识别到立创编号或制造商型号，可在属性中补充供应商编号';
+			}
+		}
+
+		const library = resolveLibraryType(context, part);
+		if (context && settings.fields.library && library.kind !== 'unknown') {
+			els.devLibrary.hidden = false;
+			els.devLibrary.className = 'library-chip ' + library.kind;
+			els.devLibrary.textContent = library.label;
+			els.devLibrary.dataset.source = library.source;
+			els.devLibrary.title = library.source === 'component'
+				? '来自当前器件的立创库类别属性'
+				: '来自立创商城的库类别标签';
+		}
+		else {
+			els.devLibrary.hidden = true;
+			els.devLibrary.className = 'library-chip';
+			els.devLibrary.textContent = '';
+			delete els.devLibrary.dataset.source;
+			els.devLibrary.removeAttribute('title');
+		}
+		els.deviceCard.className = cardClass;
+		els.devDesignator.textContent = designator;
+		els.devDesignator.title = designator;
+		els.devTitle.textContent = title;
+		els.devSub.textContent = sub;
+		if (showBadge) {
+			els.devBadge.hidden = false;
+			els.devBadge.className = badgeClass;
+			els.devBadge.textContent = badgeText;
+		}
+		else {
+			els.devBadge.hidden = true;
+			els.devBadge.textContent = '';
+		}
+	}
+
+	function renderFooter() {
+		let text = '正在连接编辑器…';
+		let dotClass = '';
+		let tooltip = '';
+		switch (state.status) {
+			case 'boot':
+				dotClass = 'loading';
+				break;
+			case 'idle':
+				text = '等待选择器件';
+				tooltip = '在原理图中单击一个器件即可自动查询';
+				break;
+			case 'unsupported':
+				text = '仅支持原理图器件';
+				break;
+			case 'multiple':
+				text = '已选 ' + state.multiCount + ' 个器件';
+				dotClass = 'warn';
+				break;
+			case 'loading':
+				text = '正在查询立创商城…';
+				dotClass = 'loading';
+				break;
+			case 'success':
+				text = '更新于 ' + formatTime(state.updatedAt);
+				dotClass = 'ok';
+				tooltip = '数据获取时间：' + formatFullTime(state.updatedAt) + (settings.autoRefresh ? '；每 ' + settings.autoRefresh + ' 秒自动刷新' : '；自动刷新已关闭');
+				break;
+			case 'error':
+				text = '查询失败';
+				dotClass = 'error';
+				break;
+			case 'empty':
+				text = '未找到匹配器件';
+				dotClass = 'warn';
+				break;
+			case 'noquery':
+				text = '无可用查询信息';
+				dotClass = 'warn';
+				break;
+		}
+		els.statusText.textContent = text;
+		els.statusDot.className = 'live-dot' + (dotClass ? ' ' + dotClass : '');
+		els.statusText.parentElement.title = tooltip;
+
+		const canRefresh = Boolean(state.context && state.query && ['success', 'error', 'empty'].includes(state.status));
+		els.refreshBtn.disabled = !canRefresh;
+		els.refreshBtn.classList.toggle('is-loading', state.status === 'loading');
+
+		const openInfo = currentOpenInfo();
+		els.openBtn.disabled = !openInfo;
+		els.openBtn.dataset.url = openInfo ? openInfo.url : '';
+		els.openLabel.textContent = openInfo ? openInfo.label : '查看商品页';
+		els.openBtn.title = openInfo ? (openInfo.label === '查看商品页' ? '在浏览器中打开立创商城商品页' : '在立创商城搜索该器件') : '';
+	}
+
+	function render(resetScroll) {
+		renderDeviceHeader();
+		renderContent();
+		renderFooter();
+		if (resetScroll) els.mainScroll.scrollTop = 0;
+	}
+
+	function refreshCurrent() {
+		if (!state.context || !state.context.query) return;
+		if (state.status === 'loading') return;
+		startQuery(state.context, true);
+	}
+
+	/* -------------------------------- events ------------------------------ */
+
+	els.refreshBtn.addEventListener('click', refreshCurrent);
+	els.settingsBtn.addEventListener('click', openSettings);
+	els.settingsCloseBtn.addEventListener('click', closeSettings);
+	els.doneSettingsBtn.addEventListener('click', closeSettings);
+	els.openBtn.addEventListener('click', () => openExternal(els.openBtn.dataset.url || ''));
+
+	els.fieldGroups.addEventListener('change', event => {
+		const target = event.target;
+		if (!(target instanceof HTMLInputElement) || !target.dataset.field) return;
+		const id = target.dataset.field;
+		if (!(id in FIELD_DEFS)) return;
+		settings.fields[id] = target.checked;
+		saveSettings();
+		render(false);
+	});
+
+	els.priceModeSel.addEventListener('change', () => {
+		settings.priceMode = els.priceModeSel.value === 'first' ? 'first' : 'all';
+		saveSettings();
+		render(false);
+	});
+
+	els.autoRefreshSel.addEventListener('change', () => {
+		const value = Number(els.autoRefreshSel.value);
+		settings.autoRefresh = [0, 30, 90, 300].includes(value) ? value : DEFAULT_SETTINGS.autoRefresh;
+		saveSettings();
+		scheduleAutoRefresh();
+		renderFooter();
+	});
+
+	els.autoLocateChk.addEventListener('change', () => {
+		settings.autoLocate = els.autoLocateChk.checked;
+		saveSettings();
+		renderFooter();
+	});
+
+	els.resetSettingsBtn.addEventListener('click', () => {
+		settings = normalizeSettings(null);
+		saveSettings();
+		syncSettingsControls();
+		scheduleAutoRefresh();
+		render(false);
+		showToast('已恢复默认显示设置');
+	});
+
+	window.addEventListener('keydown', event => {
+		if (event.key === 'Escape' && !els.settingsView.hidden) closeSettings();
+	});
+	window.addEventListener('focus', () => { pollSelection(); });
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible') pollSelection();
+	});
+
+	/* --------------------------------- boot ------------------------------- */
+
+	buildSettingsForm();
+	syncSettingsControls();
+	attachPointerTracking();
+	render(true);
+	pollSelection();
+	setInterval(pollSelection, POLL_INTERVAL_MS);
+	scheduleAutoRefresh();
+
+})();
+</script>
+</body>
+</html>

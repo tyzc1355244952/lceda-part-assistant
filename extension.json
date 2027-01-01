@@ -1,0 +1,41 @@
+{
+	"name": "lcsc-stock-popup",
+	"uuid": "b4e17a43c6a94fbe84f2b20c8a1e24d6",
+	"displayName": "立创EDA 器件助手",
+	"description": "选中原理图器件，自动查看立创商城实时库存、阶梯价格与规格信息。",
+	"version": "1.0.2",
+	"publisher": "tyzc1355244952",
+	"engines": {
+		"eda": ">=4.1.0"
+	},
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "github",
+		"url": "https://github.com/tyzc1355244952/lceda-part-assistant"
+	},
+	"categories": ["Schematic", "Other"],
+	"keywords": ["立创商城", "库存", "价格", "BOM", "选型"],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "https://github.com/tyzc1355244952/lceda-part-assistant",
+	"bugs": "https://github.com/tyzc1355244952/lceda-part-assistant/issues",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"sch": [
+			{
+				"id": "lcsc-stock-menu-sch",
+				"title": "立创商城",
+				"menuItems": [
+					{
+						"id": "lcsc-stock-open-sch",
+						"title": "库存价格浮窗",
+						"registerFn": "openPanel"
+					}
+				]
+			}
+		]
+	}
+}
